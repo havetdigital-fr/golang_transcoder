@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: transcoder
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d transcoder"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  gpu-transcoder:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_DSN: postgres://postgres:postgres@postgres:5432/transcoder?sslmode=disable
+      HTTP_ADDR: :8080
+      GPU_SLOTS_PER_GPU: "1"
+      GPU_SCHED_POLICY: least_loaded
+      MAX_CONCURRENT_JOBS: "0"
+      JOB_TIMEOUT: 8h
+      MAX_RETRIES: "2"
+      WORK_DIR: /var/lib/gpu-transcoder
+      TMP_DIR: /tmp/gpu-transcoder
+      # API_KEY: change-me
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./migrations:/migrations:ro
+      - transcoder-work:/var/lib/gpu-transcoder
+    # For Docker GPU access, run with: docker compose up --build
+    # and ensure your runtime supports NVIDIA (nvidia-container-toolkit).
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: [gpu]
+
+volumes:
+  transcoder-work:

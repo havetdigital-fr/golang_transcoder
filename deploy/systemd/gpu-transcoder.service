@@ -1,0 +1,23 @@
+[Unit]
+Description=gpu-transcoder (multi-GPU ffmpeg)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=HTTP_ADDR=:8080
+Environment=DB_DSN=postgres://postgres:postgres@127.0.0.1:5432/transcoder?sslmode=disable
+Environment=GPU_SLOTS_PER_GPU=1
+Environment=GPU_SCHED_POLICY=least_loaded
+Environment=JOB_TIMEOUT=8h
+Environment=MAX_RETRIES=2
+Environment=WORK_DIR=/var/lib/gpu-transcoder
+Environment=TMP_DIR=/tmp/gpu-transcoder
+# Environment=API_KEY=change-me
+ExecStart=/usr/local/bin/gpu-transcoder
+Restart=always
+RestartSec=2
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target
